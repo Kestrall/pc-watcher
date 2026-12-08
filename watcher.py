@@ -95,7 +95,7 @@ let was=null,tm;
 const stage=v=>v>=100?'<span class=ok2>✔ installé</span>':v>=66?'configuration…':v>=33?'décompression…':'en attente';
 async function runLoop(){const r=await (await fetch('/run')).json();
 if(r){const n=r.pkgs.length,avg=n?Math.round(r.pkgs.reduce((a,p)=>a+p[1],0)/n):0;
-run.innerHTML=`<h2>${r.running?'⏳ Installation en cours':`Dernière installation <button onclick="localStorage.dis=${r.mtime};run.innerHTML=''">Effacer</button>`}</h2>
+run.innerHTML=`<h2>${r.running?'⏳ Installation en cours':'Dernière installation'}</h2>
 <p>${r.cmds.map(c=>'<code>$ '+c+'</code>').join('<br>')}</p>
 <div class=pk><b>Total (${r.pkgs.filter(p=>p[1]>=100).length}/${n} paquets)</b><div class=bar><i style="width:${avg}%"></i></div><span>${avg}%</span></div>
 ${r.pkgs.filter(p=>p[1]<100).map(p=>`<div class=pk><span>${p[0]}</span><div class=bar><i style="width:${p[1]}%;${p[1]>=100?'background:#4ade80':''}"></i></div><span>${stage(p[1])}</span></div>`).join('')}
