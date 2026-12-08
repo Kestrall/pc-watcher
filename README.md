@@ -26,7 +26,7 @@
 ## Installation
 
 ```sh
-git clone https://github.com/ThomaMart/pc-watcher ~/pc-watcher
+git clone https://github.com/Kestrall/pc-watcher ~/pc-watcher
 cd ~/pc-watcher
 
 # 1. dashboard (service utilisateur, http://localhost:8765)
