@@ -5,6 +5,7 @@ from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HELPER = "/usr/local/sbin/pcw-upgrade"
+LOG = os.environ.get("PCW_LOG", "/var/log/pcw-upgrade.log")
 
 def run(*a):
     try: return sp.run(a, capture_output=True, text=True, timeout=60).stdout
@@ -34,6 +35,23 @@ def timer():
         return " ".join(l.split()[:4])
     return "?"
 
+def progress():
+    """Lit le log de l'installation: commandes lancées + avancement par paquet (0 / 33 télécharge / 66 décompresse / 100 configuré)."""
+    try: lines = open(LOG).read().splitlines()
+    except OSError: return None
+    pk, cmds, listing = {}, [], False
+    def bump(n, v): n = n.split(":")[0]; pk[n] = max(pk.get(n, 0), v)
+    for l in lines:
+        if l.startswith("$ "): cmds.append(l[2:])
+        if l.startswith("The following") and l.endswith(("upgraded:", "installed:")): listing = True; continue
+        if listing:
+            if l.startswith(" "): [bump(n, 0) for n in l.split()]; continue
+            listing = False
+        for rx, v in ((r"^Get:\d+ \S+ \S+ \S+ (\S+)", 33), (r"^Unpacking (\S+)", 66), (r"^Setting up (\S+)", 100)):
+            m = re.match(rx, l)
+            if m: bump(m[1], v)
+    return dict(cmds=cmds, pkgs=sorted(pk.items()), tail=lines[-14:], done="== terminé ==" in lines, running=job().startswith("en cours"))
+
 def job():
     if run("systemctl", "is-active", "pcw-upgrade.service").strip() in ("active", "activating"): return "en cours…"
     for l in run("systemctl", "list-timers", "pcw-later.timer", "--no-pager").splitlines()[1:2]:
@@ -55,8 +73,8 @@ h1{font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minm
 .c{background:#1a212b;border-radius:12px;padding:1rem 1.2rem}.c b{display:block;font-size:2rem}.c span{color:#8b98a8;font-size:.8rem}
 .ok b{color:#4ade80}.warn b{color:#fbbf24}.bad b{color:#f87171}
 table{width:100%;border-collapse:collapse}td{padding:.4rem .6rem;border-bottom:1px solid #26303c}
-.sec{color:#f87171;font-weight:600}button,input{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:.6rem 1rem;font:inherit;margin-right:.5rem}input{background:#26303c}button{cursor:pointer}.bar{height:6px;background:#26303c;border-radius:3px;margin-top:.5rem}.bar i{display:block;height:100%;border-radius:3px;background:#60a5fa}
-</style><h1>🖥️ PC Watcher</h1><div id=app>chargement…</div>
+.sec{color:#f87171;font-weight:600}button,input{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:.6rem 1rem;font:inherit;margin-right:.5rem}input{background:#26303c}button{cursor:pointer}.pk{display:grid;grid-template-columns:260px 1fr 140px;gap:.8rem;align-items:center;padding:.25rem 0}.pk .bar{margin:0}.pk .ok2{color:#4ade80}pre{background:#0a0e13;border-radius:8px;padding:.8rem;overflow:auto;font-size:12px;color:#9fb0c3}code{color:#60a5fa}.bar{height:6px;background:#26303c;border-radius:3px;margin-top:.5rem}.bar i{display:block;height:100%;border-radius:3px;background:#60a5fa}
+</style><h1>🖥️ PC Watcher</h1><div id=app>chargement…</div><div id=run></div><div id=list></div>
 <script>
 async function go(){const s=await (await fetch('/api')).json(),sec=s.apt.filter(p=>p.security).length;
 const cls=n=>n==0?'ok':'warn';
@@ -72,13 +90,25 @@ app.innerHTML=`<div class=grid>
 </div><p>${s.job?'⏳ Mise à jour '+s.job:`<button onclick="act('now')">Installer maintenant</button>
 <input id=t type=time value=03:00><button onclick="act('later',t.value)">Installer plus tard</button>`}</p>
 <p style="color:#8b98a8">${s.uptime} · charge ${s.load.toFixed(2)} · vérifié à ${s.checked}</p>
-<table>${s.apt.map(p=>`<tr><td class="${p.security?'sec':''}">${p.name}${p.security?' 🔒':''}</td><td>${p.old}</td><td>→ ${p.new}</td></tr>`).join('')}</table>`}
+`;list.innerHTML=`<table>${s.apt.map(p=>`<tr><td class="${p.security?'sec':''}">${p.name}${p.security?' 🔒':''}</td><td>${p.old}</td><td>→ ${p.new}</td></tr>`).join('')}</table>`}
+let was=null,tm;
+const stage=v=>v>=100?'<span class=ok2>✔ installé</span>':v>=66?'configuration…':v>=33?'décompression…':'en attente';
+async function runLoop(){const r=await (await fetch('/run')).json();
+if(r){const n=r.pkgs.length,avg=n?Math.round(r.pkgs.reduce((a,p)=>a+p[1],0)/n):0;
+run.innerHTML=`<h2>${r.running?'⏳ Installation en cours':'Dernière installation'}</h2>
+<p>${r.cmds.map(c=>'<code>$ '+c+'</code>').join('<br>')}</p>
+<div class=pk><b>Total (${r.pkgs.filter(p=>p[1]>=100).length}/${n} paquets)</b><div class=bar><i style="width:${avg}%"></i></div><span>${avg}%</span></div>
+${r.pkgs.map(p=>`<div class=pk><span>${p[0]}</span><div class=bar><i style="width:${p[1]}%;${p[1]>=100?'background:#4ade80':''}"></i></div><span>${stage(p[1])}</span></div>`).join('')}
+<details ${r.running?'open':''}><summary>Sortie des commandes</summary><pre>${r.tail.join('\\n').replace(/</g,'&lt;')}</pre></details>`;
+if(was!==null&&was!==r.running)go();was=r.running;list.style.display=r.running?'none':''}
+setTimeout(runLoop,r&&r.running?1500:15000)}
+runLoop();
 async function act(a,t){const r=await fetch('/'+a+(t?'?t='+t:''),{method:'POST'});if(!r.ok)alert(await r.text());go()}
 go();setInterval(go,60000)</script>"""
 
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
-        body, ct = (json.dumps(status()), "application/json") if self.path == "/api" else (PAGE, "text/html; charset=utf-8")
+        body, ct = (json.dumps(status()), "application/json") if self.path == "/api" else (json.dumps(progress()), "application/json") if self.path == "/run" else (PAGE, "text/html; charset=utf-8")
         self.send_response(200); self.send_header("Content-Type", ct); self.end_headers(); self.wfile.write(body.encode())
     def do_POST(self):
         u = urlparse(self.path)

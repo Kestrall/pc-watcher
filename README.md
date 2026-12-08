@@ -11,12 +11,15 @@
 
 ![Capture du dashboard](docs/screenshot.png)
 
+![Progression de l'installation paquet par paquet](docs/screenshot-progress.png)
+
 ## Fonctionnalités
 
 - Paquets APT à mettre à jour, avec les mises à jour de sécurité en rouge 🔒
 - Mises à jour Flatpak en attente, redémarrage requis, état du disque, charge, uptime
 - Dernière mise à jour et prochaine passe automatique
 - Bouton **Installer maintenant** et bouton **Installer plus tard** (choix de l'heure, une seule fois)
+- Pendant l'installation: barre de progression pour chaque paquet (en attente, décompression, configuration, installé), barre globale, commandes lancées et sortie détaillée
 - Mises à jour automatiques chaque nuit à 03:00 (sans redémarrage automatique)
 - Python standard uniquement, une seule page, rafraîchie chaque minute
 
@@ -34,7 +37,7 @@ systemctl --user daemon-reload && systemctl --user enable --now pc-watcher
 sudo sh setup-nightly.sh
 ```
 
-Le script `setup-nightly.sh` installe `unattended-upgrades`, règle la passe automatique à 03:00 et crée `/usr/local/sbin/pcw-upgrade`. Une règle sudo n'autorise que ce script, avec `now` ou `later HH:MM`.
+Le script `setup-nightly.sh` installe `unattended-upgrades`, règle la passe automatique à 03:00 et crée `/usr/local/sbin/pcw-upgrade` (point d'entrée sudo) et `pcw-run` (qui écrit la sortie dans `/var/log/pcw-upgrade.log`, lue par le dashboard). Une règle sudo n'autorise que ce script, avec `now` ou `later HH:MM`.
 
 ## Sécurité
 
