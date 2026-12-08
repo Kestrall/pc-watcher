@@ -15,7 +15,7 @@ cat > /usr/local/sbin/pcw-run <<'H'
 exec > /var/log/pcw-upgrade.log 2>&1
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 echo '$ apt-get update'; apt-get update -q
-echo '$ apt-get -y upgrade'; apt-get -y upgrade
+echo '$ apt-get -y --with-new-pkgs upgrade'; apt-get -y --with-new-pkgs upgrade
 echo '== terminé =='
 H
 cat > /usr/local/sbin/pcw-upgrade <<'H'

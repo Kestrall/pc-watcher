@@ -43,7 +43,7 @@ Le script `setup-nightly.sh` installe `unattended-upgrades`, règle la passe aut
 
 - Le serveur n'écoute que sur `127.0.0.1`, sans authentification.
 - Les boutons refusent toute requête dont l'`Origin` ou le `Host` n'est pas `localhost:8765`.
-- Un `apt-get upgrade` n'installe pas les paquets qui en suppriment d'autres : certains peuvent rester en attente.
+- Les boutons lancent `apt-get --with-new-pkgs upgrade` : de nouvelles dépendances peuvent être installées, mais aucun paquet n'est jamais supprimé (ceux qui l'exigeraient restent en attente).
 - Flatpak et Snap sont affichés, pas installés par les boutons.
 
 ## Licence
