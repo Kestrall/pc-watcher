@@ -50,7 +50,7 @@ def progress():
         for rx, v in ((r"^Get:\d+ \S+ \S+ \S+ (\S+)", 33), (r"^Unpacking (\S+)", 66), (r"^Setting up (\S+)", 100)):
             m = re.match(rx, l)
             if m: bump(m[1], v)
-    return dict(cmds=cmds, pkgs=sorted(pk.items()), tail=lines[-14:], done="== terminé ==" in lines, running=job().startswith("en cours"), mtime=int(os.path.getmtime(LOG)))
+    return dict(cmds=cmds, pkgs=sorted(pk.items()), tail=lines[-14:], done="== terminé ==" in lines, running=job().startswith("en cours"))
 
 def job():
     if run("systemctl", "is-active", "pcw-upgrade.service").strip() in ("active", "activating"): return "en cours…"
@@ -94,11 +94,11 @@ app.innerHTML=`<div class=grid>
 let was=null,tm;
 const stage=v=>v>=100?'<span class=ok2>✔ installé</span>':v>=66?'configuration…':v>=33?'décompression…':'en attente';
 async function runLoop(){const r=await (await fetch('/run')).json();
-if(r&&(r.running||localStorage.dis!=r.mtime)){const n=r.pkgs.length,avg=n?Math.round(r.pkgs.reduce((a,p)=>a+p[1],0)/n):0;
+if(r){const n=r.pkgs.length,avg=n?Math.round(r.pkgs.reduce((a,p)=>a+p[1],0)/n):0;
 run.innerHTML=`<h2>${r.running?'⏳ Installation en cours':`Dernière installation <button onclick="localStorage.dis=${r.mtime};run.innerHTML=''">Effacer</button>`}</h2>
 <p>${r.cmds.map(c=>'<code>$ '+c+'</code>').join('<br>')}</p>
 <div class=pk><b>Total (${r.pkgs.filter(p=>p[1]>=100).length}/${n} paquets)</b><div class=bar><i style="width:${avg}%"></i></div><span>${avg}%</span></div>
-${r.pkgs.map(p=>`<div class=pk><span>${p[0]}</span><div class=bar><i style="width:${p[1]}%;${p[1]>=100?'background:#4ade80':''}"></i></div><span>${stage(p[1])}</span></div>`).join('')}
+${r.pkgs.filter(p=>p[1]<100).map(p=>`<div class=pk><span>${p[0]}</span><div class=bar><i style="width:${p[1]}%;${p[1]>=100?'background:#4ade80':''}"></i></div><span>${stage(p[1])}</span></div>`).join('')}
 <details ${r.running?'open':''}><summary>Sortie des commandes</summary><pre>${r.tail.join('\\n').replace(/</g,'&lt;')}</pre></details>`;
 if(was!==null&&was!==r.running)go();was=r.running;list.style.display=r.running?'none':''}else run.innerHTML=''
 setTimeout(runLoop,r&&r.running?1500:15000)}

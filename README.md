@@ -19,7 +19,7 @@
 - Mises à jour Flatpak en attente, redémarrage requis, état du disque, charge, uptime
 - Dernière mise à jour et prochaine passe automatique
 - Bouton **Installer maintenant** et bouton **Installer plus tard** (choix de l'heure, une seule fois)
-- Pendant l'installation: barre de progression pour chaque paquet (en attente, décompression, configuration, installé), barre globale, commandes lancées et sortie détaillée
+- Pendant l'installation: barre de progression pour chaque paquet (en attente, décompression, configuration), les paquets installés disparaissent de la liste au fur et à mesure, barre globale, commandes lancées et sortie détaillée
 - Mises à jour automatiques chaque nuit à 03:00 (sans redémarrage automatique)
 - Python standard uniquement, une seule page, rafraîchie chaque minute
 
