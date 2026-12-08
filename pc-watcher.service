@@ -1,0 +1,7 @@
+[Unit]
+Description=PC Watcher dashboard
+[Service]
+ExecStart=/usr/bin/python3 %h/pc-watcher/watcher.py
+Restart=on-failure
+[Install]
+WantedBy=default.target
